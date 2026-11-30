@@ -1,0 +1,124 @@
+
+name: Build Project Ascension APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Prepare Android project
+        shell: bash
+        run: |
+          set -e
+          if [ -f project_ascension_apk_build_pack.zip ]; then
+            unzip -o project_ascension_apk_build_pack.zip -d extracted
+          fi
+
+          SRC="."
+          if [ -d extracted/ascension_android_build ]; then
+            SRC="extracted/ascension_android_build"
+          fi
+
+          mkdir -p app/src/main/assets/www/assets
+          mkdir -p app/src/main/java/com/ascension/app
+
+          if [ "$SRC" != "." ]; then
+            cp -r "$SRC/app/src/main/." app/src/main/
+            cp "$SRC/app/build.gradle" app/build.gradle
+            cp "$SRC/build.gradle" build.gradle
+            cp "$SRC/settings.gradle" settings.gradle
+            cp "$SRC/gradle.properties" gradle.properties
+          else
+            cp AndroidManifest.xml app/src/main/AndroidManifest.xml
+            cp MainActivity.java app/src/main/java/com/ascension/app/MainActivity.java
+
+            cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = 'ProjectAscension'
+          include ':app'
+          EOF
+
+            cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+            cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+          android {
+              namespace 'com.ascension.app'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'com.ascension.app'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+
+            echo "org.gradle.jvmargs=-Xmx2048m" > gradle.properties
+          fi
+
+          if [ -f index.html ]; then
+            cp index.html app/src/main/assets/www/index.html
+          fi
+          if [ -f character.png ]; then
+            cp character.png app/src/main/assets/www/assets/character.png
+          fi
+          if [ -f icon.svg ]; then
+            cp icon.svg app/src/main/assets/www/assets/icon.svg
+          fi
+
+          if [ -d assets ]; then
+            cp -r assets/. app/src/main/assets/www/assets/
+          fi
+
+          echo "Android project prepared."
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Project-Ascension-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
