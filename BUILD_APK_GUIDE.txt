@@ -1,0 +1,17 @@
+PROJECT ASCENSION — Android APK Build Pack
+
+This folder contains an Android WebView wrapper around the included offline web app and a GitHub Actions workflow that builds a debug APK automatically.
+
+
+HOW TO GET THE APK (no coding required):
+1. Download and extract this ZIP.
+2. Open github.com and sign in/create an account.
+3. Create a new repository named project-ascension (Public is simplest for Actions).
+4. Upload all extracted files/folders from this ZIP to the repository root. Keep the .github folder.
+5. Open the repository's Actions tab. If prompted, enable Actions.
+6. Select "Build Project Ascension APK" on the left, then press "Run workflow" and confirm.
+7. Wait for the green check. Open the completed workflow run and scroll to Artifacts.
+8. Download "Project-Ascension-APK" and unzip it to find app-debug.apk.
+9. Transfer app-debug.apk to your Android phone, tap it, and allow install from this source if Android asks.
+
+The APK is unsigned for Play Store distribution but is installable as a personal debug build. This workflow builds the APK in GitHub Actions; this chat environment cannot run the Android SDK build locally.
